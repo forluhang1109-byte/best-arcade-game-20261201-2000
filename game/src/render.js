@@ -261,6 +261,42 @@ function drawWorld(ctx, state) {
     ctx.restore();
   }
   drawHud(ctx, state);
+  // Active power-up timers: a small pill under the HUD bar so the player
+  // can see WIDE / SLOW is still running. Play only; the bar gap (74-92)
+  // is clear of bricks, and a still frame with one caught is proof the
+  // power-up system is live.
+  if (state.phase === 'play') {
+    const pills = [];
+    if (state.time < state.paddle.wideUntil) {
+      pills.push({ label: `WIDE ${Math.ceil(state.paddle.wideUntil - state.time)}s`, color: '#22d3ee' });
+    }
+    if (state.time < state.slowUntil) {
+      pills.push({ label: `SLOW ${Math.ceil(state.slowUntil - state.time)}s`, color: '#4ade80' });
+    }
+    if (pills.length > 0) {
+      ctx.save();
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const widths = pills.map((p) => ctx.measureText(p.label).width + 18);
+      const gap = 8;
+      const total = widths.reduce((a, b) => a + b, 0) + gap * (pills.length - 1);
+      let x = VIEW.width / 2 - total / 2;
+      for (let i = 0; i < pills.length; i += 1) {
+        const w = widths[i];
+        roundRect(ctx, x, 77, w, 13, 6);
+        ctx.fillStyle = 'rgba(5,8,26,0.85)';
+        ctx.fill();
+        ctx.strokeStyle = pills[i].color;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = pills[i].color;
+        ctx.fillText(pills[i].label, x + w / 2, 84);
+        x += w + gap;
+      }
+      ctx.restore();
+    }
+  }
 }
 
 function drawTitle(ctx, state) {
@@ -284,6 +320,10 @@ function drawTitle(ctx, state) {
   ctx.fillStyle = '#f472b6';
   ctx.font = 'bold 20px monospace';
   ctx.fillText('SMASH THE CRYSTALS. CHASE THE COMBO.', VIEW.width / 2, 262);
+  // Scoring at a glance: gems, combo ceiling, hard bricks.
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '15px monospace';
+  ctx.fillText('GEMS +100  •  COMBO TO x5  •  HARD BRICKS 60 PTS', VIEW.width / 2, 300);
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '17px monospace';
   ctx.fillText('Move: mouse or arrow keys / A D', VIEW.width / 2, 330);
@@ -317,22 +357,25 @@ function drawOver(ctx, state) {
   ctx.fillText('GAME OVER', VIEW.width / 2, 220);
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 30px monospace';
-  ctx.fillText(`FINAL SCORE ${String(state.score).padStart(6, '0')}`, VIEW.width / 2, 300);
+  ctx.fillText(`FINAL SCORE ${String(state.score).padStart(6, '0')}`, VIEW.width / 2, 296);
   ctx.fillStyle = '#facc15';
   ctx.font = '20px monospace';
-  ctx.fillText(`WAVE ${state.wave}  •  GEMS ${state.coins}`, VIEW.width / 2, 348);
+  ctx.fillText(`WAVE ${state.wave}  •  GEMS ${state.coins}`, VIEW.width / 2, 342);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '20px monospace';
+  ctx.fillText(`BRICKS ${state.bricksBroken}  •  MAX COMBO x${state.maxCombo}`, VIEW.width / 2, 386);
   if (state.score >= state.best && state.score > 0) {
     ctx.fillStyle = '#4ade80';
     ctx.font = 'bold 20px monospace';
-    ctx.fillText('NEW BEST!', VIEW.width / 2, 392);
+    ctx.fillText('NEW BEST!', VIEW.width / 2, 420);
   } else {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '17px monospace';
-    ctx.fillText(`BEST ${String(state.best).padStart(6, '0')}`, VIEW.width / 2, 392);
+    ctx.fillText(`BEST ${String(state.best).padStart(6, '0')}`, VIEW.width / 2, 420);
   }
   ctx.fillStyle = '#e2e8f0';
   ctx.font = 'bold 19px monospace';
-  ctx.fillText('PRESS R OR CLICK TO PLAY AGAIN', VIEW.width / 2, 452);
+  ctx.fillText('PRESS R OR CLICK TO PLAY AGAIN', VIEW.width / 2, 450);
   ctx.restore();
 }
 

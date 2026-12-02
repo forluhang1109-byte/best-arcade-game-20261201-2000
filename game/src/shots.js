@@ -2,6 +2,16 @@
 // real rules forward from a fresh world for a fixed number of steps, steered
 // by an autopilot, so the frame is what a short game really looks like and
 // the same seed always gives the same frame.
+//
+// Determinism note: the sim is exactly reproducible inside ONE engine, but
+// Node and Chrome disagree past ~61,000 steps — their Math.sin/cos differ
+// bit-for-bit on ~all paddle-bounce angles, and the bounce angle feeds the
+// ball velocity, so the trajectory diverges chaotically after enough
+// bounces. Both sampled play frames sit far inside the agreement zone
+// (943 and 39,702 steps; verified identical in Node and the browser), and
+// every frame is always re-shot in the browser, which is the ground truth
+// for what gets submitted. The game itself plays fine in any browser; only
+// cross-engine exact replay is affected.
 
 import { PADDLE, STEP, VIEW } from './config.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
@@ -10,9 +20,12 @@ const START_SECONDS = 5;
 // 943 steps (15.72s): wave 1, 150 pts, 3 lives, 28 particles, S + L drops.
 // Verified by Node sim (scan-play.mjs); 26s gave 150 pts with no debris.
 const PLAY_SECONDS = 15.72;
-// 19,352 steps (322.54s): wave 2, 640 pts, 3 lives, 14 particles, S drop,
-// banner gone. 322.53s is one step short (19,351: 610 pts, no particles).
-const PLAY2_SECONDS = 322.54;
+// 39,702 steps (661.71s): wave 3, 2780 pts, 3 lives, COMBO x2, GEMS 2,
+// 62 particles, S drop + 2 falling gems, hard bricks visible, banner gone.
+// Verified in BOTH Node sim and the browser (identical state); the frame
+// sits well inside the Node/browser agreement zone (they diverge only
+// past ~61,000 steps, see below). 661.70s is one step short.
+const PLAY2_SECONDS = 661.71;
 const END_LIMIT_SECONDS = 600;
 
 /** Where the ball will cross the paddle's line, folding wall bounces. */

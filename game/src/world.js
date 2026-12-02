@@ -29,6 +29,8 @@ export function makeWorld() {
     wave: 1,
     coins: 0,
     combo: 0,
+    bricksBroken: 0,
+    maxCombo: 0,
     paddle: { x: (VIEW.width - PADDLE.width) / 2, width: PADDLE.width, wideUntil: 0 },
     balls: [],
     bricks: [],
@@ -129,6 +131,8 @@ export function makeWorld() {
     const points = (brick.hard ? HARD.points : TIERS[brick.tier].points) * comboMultiplier();
     state.score += points;
     state.combo += 1;
+    state.bricksBroken += 1;
+    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
     burst(brick.x + BRICK.width / 2, brick.y + BRICK.height / 2, color, 14);
     maybeDrop(brick.x + BRICK.width / 2, brick.y + BRICK.height / 2);
   }
@@ -305,6 +309,8 @@ export function makeWorld() {
       state.wave = 1;
       state.coins = 0;
       state.combo = 0;
+      state.bricksBroken = 0;
+      state.maxCombo = 0;
       state.paddle = { x: (VIEW.width - PADDLE.width) / 2, width: PADDLE.width, wideUntil: 0 };
       state.powerups = [];
       state.gems = [];
