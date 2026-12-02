@@ -57,6 +57,34 @@ function drawDiamond(ctx, x, y, size, color) {
   ctx.fill();
 }
 
+function drawPrism(ctx, cx, cy, size) {
+  // One large faceted crystal, hand-drawn from the same diamond shapes as
+  // the bricks: a glowing diamond, pale facet lines, an inner diamond.
+  ctx.save();
+  ctx.shadowColor = '#22d3ee';
+  ctx.shadowBlur = 22;
+  drawDiamond(ctx, cx, cy, size, '#22d3ee');
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - size);
+  ctx.lineTo(cx, cy + size);
+  ctx.moveTo(cx - size, cy);
+  ctx.lineTo(cx + size, cy);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - size * 0.55);
+  ctx.lineTo(cx + size * 0.55, cy);
+  ctx.lineTo(cx, cy + size * 0.55);
+  ctx.lineTo(cx - size * 0.55, cy);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawBrick(ctx, brick) {
   const color = brick.hard ? HARD.color : TIERS[brick.tier].color;
   const glow = brick.hard ? HARD.glow : TIERS[brick.tier].glow;
@@ -93,10 +121,14 @@ function drawBrick(ctx, brick) {
 function drawHud(ctx, state) {
   ctx.save();
   ctx.textBaseline = 'middle';
-  // Lives: hearts in the top-left corner.
+  // Lives: hearts in the top-left corner, labelled so they read as lives.
   for (let i = 0; i < state.lives; i += 1) {
     drawHeart(ctx, 28 + i * 26, 30, 11, '#fb7185');
   }
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('LIVES', 28 + state.lives * 26 + 8, 30);
   ctx.fillStyle = '#e2e8f0';
   ctx.font = 'bold 15px monospace';
   ctx.textAlign = 'left';
@@ -124,8 +156,12 @@ function drawHud(ctx, state) {
 }
 
 function drawWorld(ctx, state) {
-  // Background: deep navy with a fixed starfield.
-  ctx.fillStyle = '#0b1026';
+  // Background: deep navy fading into dark violet, with a fixed starfield.
+  const bg = ctx.createLinearGradient(0, 0, 0, VIEW.height);
+  bg.addColorStop(0, '#0d1230');
+  bg.addColorStop(0.55, '#10173c');
+  bg.addColorStop(1, '#1d1445');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   for (const star of STARS) {
     ctx.globalAlpha = star.a;
@@ -135,6 +171,12 @@ function drawWorld(ctx, state) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+  // Solid HUD bar across the top so score, lives and wave read at a glance.
+  // Bricks start at y=92, so the 0-72 strip is clear of play.
+  ctx.fillStyle = '#070b1e';
+  ctx.fillRect(0, 0, VIEW.width, 72);
+  ctx.fillStyle = 'rgba(34,211,238,0.35)';
+  ctx.fillRect(0, 72, VIEW.width, 2);
   for (const brick of state.bricks) {
     if (brick.alive) drawBrick(ctx, brick);
   }
@@ -179,8 +221,24 @@ function drawWorld(ctx, state) {
   ctx.fillStyle = grad;
   ctx.fill();
   ctx.restore();
-  // Balls: bright orbs with a glow.
+  // Balls: bright orbs with a glow, each with a short fading trail along
+  // its velocity so it reads in a still frame. No trail for the ball
+  // sitting on the paddle (velocity zero).
   for (const ball of state.balls) {
+    if (state.phase === 'play' && (ball.vx !== 0 || ball.vy !== 0)) {
+      const speed = Math.hypot(ball.vx, ball.vy);
+      const dx = ball.vx / speed;
+      const dy = ball.vy / speed;
+      for (let i = 1; i <= 6; i += 1) {
+        ctx.save();
+        ctx.globalAlpha = 0.3 * (1 - i / 7);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(ball.x - dx * i * 5, ball.y - dy * i * 5, Math.max(1.5, ball.r - i), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
     ctx.save();
     ctx.shadowColor = '#f8fafc';
     ctx.shadowBlur = 14;
@@ -209,6 +267,15 @@ function drawTitle(ctx, state) {
   ctx.save();
   ctx.fillStyle = 'rgba(11,16,38,0.72)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  // Prism mark above the wordmark, with two small satellite crystals.
+  drawPrism(ctx, VIEW.width / 2, 108, 46);
+  ctx.save();
+  ctx.shadowColor = '#f472b6';
+  ctx.shadowBlur = 12;
+  drawDiamond(ctx, VIEW.width / 2 - 128, 128, 15, '#f472b6');
+  ctx.shadowColor = '#facc15';
+  drawDiamond(ctx, VIEW.width / 2 + 128, 128, 15, '#facc15');
+  ctx.restore();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#22d3ee';
@@ -236,6 +303,13 @@ function drawOver(ctx, state) {
   ctx.save();
   ctx.fillStyle = 'rgba(11,16,38,0.78)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  // Dark panel behind the result so the final score reads at a glance.
+  roundRect(ctx, 170, 168, 620, 322, 16);
+  ctx.fillStyle = 'rgba(5,8,26,0.88)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(251,113,133,0.4)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fb7185';

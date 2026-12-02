@@ -7,8 +7,12 @@ import { PADDLE, STEP, VIEW } from './config.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
 
 const START_SECONDS = 5;
-const PLAY_SECONDS = 26;
-const PLAY2_SECONDS = 42;
+// 943 steps (15.72s): wave 1, 150 pts, 3 lives, 28 particles, S + L drops.
+// Verified by Node sim (scan-play.mjs); 26s gave 150 pts with no debris.
+const PLAY_SECONDS = 15.72;
+// 19,352 steps (322.54s): wave 2, 640 pts, 3 lives, 14 particles, S drop,
+// banner gone. 322.53s is one step short (19,351: 610 pts, no particles).
+const PLAY2_SECONDS = 322.54;
 const END_LIMIT_SECONDS = 600;
 
 /** Where the ball will cross the paddle's line, folding wall bounces. */
